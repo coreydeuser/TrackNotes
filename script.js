@@ -387,7 +387,7 @@ function createPanel({ x, y, w, h, type }) {
   panel.style.zIndex = zIndex++;
 
   const defaultConfig = {
-    count: type === 'pit-road' ? 43 : undefined,
+    count: type === 'pit-road' ? 44 : undefined,
     boxes: {},
     mobilityBoxes: [],
     vacantBoxes: [],
@@ -652,45 +652,47 @@ if (el.widgetListItems) {
   });
 }
 
-el.saveWidgetSettingsBtn.onclick = () => {
-  const panelId = el.settingsWidgetId.value;
-  const panel = document.getElementById(panelId);
-  if (!panel) {
-    console.error('Panel not found for ID:', panelId);
-    return;
-  }
-  const widgetType = panel.className.split(' ')[1].replace('-widget', '');
-  if (widgetType === 'pit-road') {
-    let cfg = JSON.parse(panel.dataset.config || '{}');
-    const countEl = document.getElementById(`pit-box-count-${panelId}`);
-    const revEl = document.getElementById(`reverse-order-${panelId}`);
-    if (countEl && revEl) {
-      cfg.count = Math.max(1, Math.min(100, parseInt(countEl.value) || 43));
-      cfg.reverseOrder = revEl.checked;
-      cfg.boxes = cfg.boxes || {};
-      cfg.mobilityBoxes = cfg.mobilityBoxes || [];
-      cfg.vacantBoxes = cfg.vacantBoxes || [];
-      cfg.eliminatedBoxes = cfg.eliminatedBoxes || [];
-      cfg.timingLinePositions = cfg.timingLinePositions || [];
-      panel.dataset.config = JSON.stringify(cfg);
-      customWidgets['pit-road'].init(panel);
-    } else {
-      console.warn('Count or Reverse Order element not found for panel:', panelId);
-      setTimeout(() => {
-        el.widgetSettingsContent.innerHTML = customWidgets['pit-road'].settings(panel);
-      }, 0);
+if (el.saveWidgetSettingsBtn) {
+  el.saveWidgetSettingsBtn.onclick = () => {
+    const panelId = el.settingsWidgetId.value;
+    const panel = document.getElementById(panelId);
+    if (!panel) {
+      console.error('Panel not found for ID:', panelId);
+      return;
     }
-  } else if (widgetType === 'scribble-notepad') {
-    let cfg = JSON.parse(panel.dataset.config || '{}');
-    const noteEl = document.getElementById(`note-content-${panelId}`);
-    if (noteEl) {
-      cfg.note = noteEl.value;
-      panel.dataset.config = JSON.stringify(cfg);
-      customWidgets['scribble-notepad'].init(panel);
+    const widgetType = panel.className.split(' ')[1].replace('-widget', '');
+    if (widgetType === 'pit-road') {
+      let cfg = JSON.parse(panel.dataset.config || '{}');
+      const countEl = document.getElementById(`pit-box-count-${panelId}`);
+      const revEl = document.getElementById(`reverse-order-${panelId}`);
+      if (countEl && revEl) {
+        cfg.count = Math.max(1, Math.min(100, parseInt(countEl.value) || 44));
+        cfg.reverseOrder = revEl.checked;
+        cfg.boxes = cfg.boxes || {};
+        cfg.mobilityBoxes = cfg.mobilityBoxes || [];
+        cfg.vacantBoxes = cfg.vacantBoxes || [];
+        cfg.eliminatedBoxes = cfg.eliminatedBoxes || [];
+        cfg.timingLinePositions = cfg.timingLinePositions || [];
+        panel.dataset.config = JSON.stringify(cfg);
+        customWidgets['pit-road'].init(panel);
+      } else {
+        console.warn('Count or Reverse Order element not found for panel:', panelId);
+        setTimeout(() => {
+          el.widgetSettingsContent.innerHTML = customWidgets['pit-road'].settings(panel);
+        }, 0);
+      }
+    } else if (widgetType === 'scribble-notepad') {
+      let cfg = JSON.parse(panel.dataset.config || '{}');
+      const noteEl = document.getElementById(`note-content-${panelId}`);
+      if (noteEl) {
+        cfg.note = noteEl.value;
+        panel.dataset.config = JSON.stringify(cfg);
+        customWidgets['scribble-notepad'].init(panel);
+      }
     }
-  }
-  closeWidgetSettingsModal();
-};
+    closeWidgetSettingsModal();
+  };
+}
 
 if (document.querySelector('#dark-logo-upload') && document.querySelector('#dark-logo-upload').nextElementSibling) {
   document.querySelector('#dark-logo-upload').nextElementSibling.addEventListener('click', () => {
@@ -719,23 +721,25 @@ window.updateConfig = (element, key, panelId) => {
   }
 };
 
-window.toggleBox = (el, key, panelId) => {
+window.toggleBox = (boxEl, key, panelId) => {
   const panel = document.getElementById(panelId);
   if (!panel) return;
   let cfg = JSON.parse(panel.dataset.config || '{}');
   cfg[key] = cfg[key] || [];
-  const num = el.dataset.num;
+  const num = boxEl.dataset.num;
   const idx = cfg[key].indexOf(num);
   if (idx > -1) {
     cfg[key].splice(idx, 1);
-    el.className = `mimic-box`;
+    boxEl.className = 'mimic-box';
   } else {
     cfg[key].push(num);
-    el.className = `mimic-box ${key}`;
+    boxEl.className = `mimic-box ${key}`;
   }
   panel.dataset.config = JSON.stringify(cfg);
   customWidgets['pit-road'].init(panel);
-  el.widgetSettingsContent.innerHTML = customWidgets['pit-road'].settings(panel);
+  if (el.widgetSettingsContent) {
+    el.widgetSettingsContent.innerHTML = customWidgets['pit-road'].settings(panel);
+  }
 };
 
 window.toggleTimingLine = (el, panelId) => {
@@ -743,7 +747,7 @@ window.toggleTimingLine = (el, panelId) => {
   if (!panel) return;
   let cfg = JSON.parse(panel.dataset.config || '{}');
   const num = el.dataset.num;
-  const displayNumbers = Array.from({ length: cfg.count || 43 }, (_, i) => (i + 1).toString());
+  const displayNumbers = Array.from({ length: cfg.count || 44 }, (_, i) => (i + 1).toString());
   const index = displayNumbers.indexOf(num);
   if (index >= 0 && index < displayNumbers.length - 1) {
     const pos = displayNumbers[index + 1];
@@ -826,8 +830,9 @@ window.addEventListener('DOMContentLoaded', () => {
       if (el.canvas) {
         try {
           const canvas = await html2canvas(el.canvas);
+          const imgData = canvas.toDataURL('image/png');
           const pdf = new jsPDF('landscape', 'pt', [canvas.width, canvas.height]);
-          pdf.addImage(canvas, 'PNG', 0, 0);
+          pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
           pdf.save('dashboard.pdf');
         } catch (error) {
           console.error('PDF export failed:', error);
